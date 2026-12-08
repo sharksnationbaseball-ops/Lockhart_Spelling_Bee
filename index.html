@@ -1,10 +1,10 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en-US">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Russell Cougars Spelling Bee</title>
-<meta name="claude:search" content="A 3rd grade spelling bee practice page in black and red, with the cougar mascot logo and the teacher's photo in the header. Tap a numbered honeycomb tile to hear a word spoken aloud, type the spelling, and check it. Keeps score, marks words right or wrong, can show the word for studying, lets you retry missed words, and you can paste in your own word list. Like a spelling test or dictation drill.">
+<meta name="claude:search" content="A 3rd grade spelling bee practice page in black and red, with the cougar mascot logo and the teacher's photo in the header. Tap a numbered honeycomb tile to hear a word spoken aloud, type the spelling, and check it. Has a countdown to the bee, keeps score, marks words right or wrong, can show the word for studying, lets you retry missed words, and you can paste in your own word list. Like a spelling test or dictation drill.">
 <meta name="theme-color" content="#c8102e">
 <meta name="apple-mobile-web-app-title" content="Spelling Bee">
 <meta name="application-name" content="Spelling Bee">
@@ -32,6 +32,22 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
 </style>
 </head>
 <body>
+<style>
+.count{background:#111;color:#fff;padding:12px max(4vw,14px);display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px 18px;border-bottom:4px solid #fff}
+.count .lab{font-weight:700;font-size:16px;text-align:center}
+.count .lab small{display:block;font-weight:400;color:#cfcfcf;font-size:14px}
+.units{display:flex;gap:8px}
+.u{background:#c8102e;border-radius:10px;min-width:62px;padding:4px 8px;text-align:center;line-height:1.1}
+.u b{display:block;font-family:"Baloo 2",sans-serif;font-size:28px;font-variant-numeric:tabular-nums}
+.u span{font-size:12px;text-transform:lowercase}
+.count .msg{font-family:"Baloo 2",sans-serif;font-size:24px;font-weight:800}
+@media(max-width:520px){.u{min-width:52px}.u b{font-size:22px}}
+</style>
+<div class="count" aria-live="off">
+  <div class="lab">Spelling bee countdown<small>Monday, December 21 at 9:00 AM</small></div>
+  <div class="units" id="units"><div class="u"><b id="cd">–</b><span>days</span></div><div class="u"><b id="ch">–</b><span>hours</span></div><div class="u"><b id="cm">–</b><span>min</span></div><div class="u"><b id="cs">–</b><span>sec</span></div></div>
+  <div class="msg" id="cmsg" hidden></div>
+</div>
 <div class="wrap">
 
 <style>
@@ -227,6 +243,16 @@ communication | Good communication helps a team work together.
 familiar | That song sounds familiar.
 achievement | Finishing the race was a big achievement.`;
 const $=id=>document.getElementById(id);
+const PRAISE=['Good job, Zach!','Way to go, Zach!','Nice work, Zachary!','You got it, Zach!','That\u2019s how it\u2019s done, Zach!','Awesome spelling, Zachary!','Keep it up, Zach!','Great job, Zach!'];
+const TRY=['Not quite, Zach.','Almost, Zach!','Good try, Zach.','So close, Zachary!'];
+const BEE=new Date(2026,11,21,9,0,0);
+function tick(){
+  const ms=BEE-new Date(),m=$('cmsg'),u=$('units');
+  if(ms<=0){u.hidden=true;m.hidden=false;m.textContent=ms>-8*3600e3?'It\u2019s spelling bee day! Good luck, Zach! Go Cougars!':'Spelling bee is done. Proud of you, Zach!';return}
+  const t=Math.floor(ms/1000);
+  $('cd').textContent=Math.floor(t/86400);$('ch').textContent=Math.floor(t%86400/3600);$('cm').textContent=String(Math.floor(t%3600/60)).padStart(2,'0');$('cs').textContent=String(t%60).padStart(2,'0');
+}
+tick();const clock=setInterval(tick,1000);
 const store={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 let raw=store.get('sb_words3')||SAMPLE;
 let list=[],order=[],pos=0,status={},voices=[],peeked=false,study=!!store.get('sb_study3');
@@ -260,7 +286,7 @@ function say(text,rate){
   const u=new SpeechSynthesisUtterance(text);
   u.rate=rate||parseFloat($('rate').value);
   const v=voices.find(v=>v.name===$('voice').value);if(v)u.voice=v;
-  u.lang=v?v.lang:'en-US';
+  u.lang=v&&/^en/i.test(v.lang)?v.lang:'en-US';
   speechSynthesis.speak(u);
 }
 function speakWord(){const c=cur();if(c)say(c.w)}
@@ -275,8 +301,8 @@ $('form').addEventListener('submit',e=>{
   const ok=a.toLowerCase()===c.w.toLowerCase();
   if(status[c.w]===undefined||!ok)status[c.w]=ok;else status[c.w]=true;
   const fb=$('fb');
-  if(ok){fb.className='fb ok';fb.innerHTML=`Correct! Go Cougars! <span class="word">${esc(c.w)}</span>`;say('Correct! Go Cougars!',1)}
-  else{fb.className='fb bad';fb.innerHTML=`Not quite. The spelling is <span class="word">${esc(c.w.split('').join(' - '))}</span><span class="yours">You typed: ${esc(a)}</span>`;say(`Not quite. ${c.w} is spelled ${c.w.split('').join(', ')}.`,0.85)}
+  if(ok){fb.className='fb ok';const pr=PRAISE[Math.floor(Math.random()*PRAISE.length)];fb.innerHTML=`${pr} Go Cougars! <span class="word">${esc(c.w)}</span>`;say(`${pr} Go Cougars!`,1)}
+  else{fb.className='fb bad';const tr=TRY[Math.floor(Math.random()*TRY.length)];fb.innerHTML=`${tr} The spelling is <span class="word">${esc(c.w.split('').join(' - '))}</span><span class="yours">You typed: ${esc(a)}</span>`;say(`${tr} ${c.w} is spelled ${c.w.split('').join(', ')}.`,0.85)}
   render();
 });
 $('show').onclick=()=>{peeked=!peeked;render()};
@@ -290,10 +316,10 @@ $('reset').onclick=()=>{order.forEach(i=>delete status[list[i].w]);setOrder();po
 $('save').onclick=()=>{raw=$('words').value.trim()||SAMPLE;store.set('sb_words3',raw);load(false);$('saved').textContent=`Saved ${list.length} words.`;setTimeout(()=>$('saved').textContent='',3000)};
 function loadVoices(){
   if(!('speechSynthesis' in window))return;
-  voices=speechSynthesis.getVoices().filter(v=>/^en/i.test(v.lang));
+  const all=speechSynthesis.getVoices();voices=all.filter(v=>/^en[-_]US/i.test(v.lang));if(!voices.length)voices=all.filter(v=>/^en/i.test(v.lang));
   const saved=store.get('sb_voice');
   $('voice').innerHTML=voices.length?voices.map(v=>`<option ${v.name===saved?'selected':''}>${esc(v.name)}</option>`).join(''):'<option value="">Default voice</option>';
-  if(!saved){const pref=voices.find(v=>/en-US/i.test(v.lang)&&/natural|google|samantha|aria|jenny/i.test(v.name));if(pref)$('voice').value=pref.name}
+  if(!saved||!voices.some(v=>v.name===saved)){const pref=voices.find(v=>/natural|google|samantha|aria|jenny/i.test(v.name))||voices.find(v=>v.default)||voices[0];if(pref)$('voice').value=pref.name}
 }
 $('voice').onchange=()=>store.set('sb_voice',$('voice').value);
 if('speechSynthesis' in window){loadVoices();speechSynthesis.onvoiceschanged=loadVoices}
